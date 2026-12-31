@@ -1,0 +1,14 @@
+{
+  "name": "cung-duong-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "svelte": "^5.25.0",
+    "vite": "^6.2.0"
+  }
+}
