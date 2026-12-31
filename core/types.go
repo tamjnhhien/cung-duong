@@ -92,33 +92,3 @@ type RuleViolation struct {
 	Rule    string
 	Message string
 }
-
-// PlanDay tính lịch trình ngày đi đường theo hợp đồng contract/core.d.ts.
-func PlanDay(input PlanInput) PlanResult {
-	return PlanResult{OK: false, Error: "BAD_ROUTE"}
-}
-
-// SplitLegs chia tuyến thành các chặng lái liên tục giữa các điểm nghỉ.
-func SplitLegs(route []RoutePoint, speedKmh float64, rests []RestStop) []Leg {
-	return nil
-}
-
-// CheckDailyDriveLimit kiểm luật 1: Tổng giờ lái một ngày không vượt mức người dùng chọn.
-func CheckDailyDriveLimit(legs []Leg, maxDriveMinutes float64) *RuleViolation {
-	return nil
-}
-
-// CheckRestBetweenLongLegs kiểm luật 2: Cứ một chặng dài phải chèn điểm nghỉ.
-func CheckRestBetweenLongLegs(legs []Leg, maxContinuousDriveMinutes float64) *RuleViolation {
-	return nil
-}
-
-// CheckArrivalAfterSunset kiểm luật 3: Cảnh báo khi giờ tới dự kiến sau hoàng hôn.
-func CheckArrivalAfterSunset(plan Plan) *RuleViolation {
-	return nil
-}
-
-// ShortestPath tìm đường ngắn nhất giữa hai điểm trên đồ thị đường bộ dựng sẵn (Dijkstra).
-func ShortestPath(graph RoadGraph, startID, goalID string) ([]Waypoint, bool) {
-	return nil, false
-}
