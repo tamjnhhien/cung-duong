@@ -59,6 +59,7 @@
   let departMinute = $state(readStoredNumber(STORAGE_DEPART, 9 * 60, 3 * 60, 14 * 60));
   let restMinutes = $state(readStoredNumber(STORAGE_REST, 60, 0, 4 * 60));
   let isNarrow = $state(false);
+  let isMedium = $state(false);
   let ready = $state(false);
   let loadError = $state("");
   let routeBundle = $state(null);
@@ -190,6 +191,9 @@
     return Math.max(3 * 60, Math.min(14 * 60, snapped));
   });
 
+  // Nghỉ quá lâu thì ban ngày không đủ dài: muốn tới trước hoàng hôn phải đi từ lúc trời còn tối.
+  let sunAllTheWay = $derived(!plan || latestDepartQuarters >= plan.passings[0].sunriseMinute);
+
   function applyKipNang() {
     departMinute = latestDepartQuarters;
     savePref(STORAGE_DEPART, departMinute);
@@ -199,6 +203,7 @@
     if (loadError) return loadError;
     if (!plan) return "Đang tính cung đường và giờ mặt trời...";
     const arrive = plan.arriveMinute;
+    const nextDay = arrive >= 1440 ? " hôm sau" : "";
     const darkKm = Math.round(plan.darkKm);
     if (arrive <= destSunsetMinute && darkKm === 0) {
       const margin = destSunsetMinute - arrive;
@@ -208,7 +213,7 @@
       return `Tới nơi lúc ${formatClock(arrive)}, nhưng có ${darkKm} km chạy trước bình minh.`;
     }
     const suffix = darkKm > 8 ? ", gồm cả đèo Prenn." : ".";
-    return `Tới nơi lúc ${formatClock(arrive)}. ${Math.max(1, darkKm)} km cuối chạy sau khi mặt trời lặn${suffix}`;
+    return `Tới nơi lúc ${formatClock(arrive)}${nextDay}. ${Math.max(1, darkKm)} km cuối chạy sau khi mặt trời lặn${suffix}`;
   });
 
   let routePathD = $derived.by(() => {
@@ -237,7 +242,9 @@
   let visibleMilestones = $derived.by(() => {
     const keep = isNarrow
       ? new Set(["Sài Gòn", "Định Quán", "Bảo Lộc", "Đà Lạt"])
-      : null;
+      : isMedium
+        ? new Set(milestones.map((m) => m.name).filter((n) => n !== "Đức Trọng"))
+        : null;
     return milestones
       .filter((m) => !keep || keep.has(m.name))
       .map((m, idx, arr) => {
@@ -329,10 +336,13 @@
 
   onMount(() => {
     const mq = window.matchMedia("(max-width: 720px)");
+    const mqMedium = window.matchMedia("(min-width: 720.02px) and (max-width: 1100px)");
     const updateNarrow = () => {
       isNarrow = mq.matches;
+      isMedium = mqMedium.matches;
     };
     mq.addEventListener("change", updateNarrow);
+    mqMedium.addEventListener("change", updateNarrow);
     updateNarrow();
 
     Promise.all([initCore(), loadRouteGraph()])
@@ -346,6 +356,7 @@
 
     return () => {
       mq.removeEventListener("change", updateNarrow);
+      mqMedium.removeEventListener("change", updateNarrow);
     };
   });
 </script>
@@ -476,7 +487,7 @@
     </div>
 
     <button type="button" class="sun-btn" onclick={applyKipNang}>
-      Kịp nắng: đi lúc {formatClock(latestDepartQuarters)}
+      {sunAllTheWay ? "Kịp nắng" : "Tới trước hoàng hôn"}: đi lúc {formatClock(latestDepartQuarters)}
     </button>
   </section>
 
@@ -856,6 +867,21 @@
     padding: 10px clamp(16px, 3.4vw, 48px) 16px;
     color: #c9d3c6;
     font-size: 14px;
+  }
+
+  /* Máy tính bảng: thu cả tuyến vào khung để Đà Lạt không bị cắt, câu kết luận nép về bên trái tuyến. */
+  @media (min-width: 720.02px) and (max-width: 1100px) {
+    .map-frame {
+      width: calc(100vw * 1360 / 1100);
+    }
+
+    .map-stage {
+      height: calc(100vw * 0.68);
+    }
+
+    .conclusion {
+      max-width: 16em;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
