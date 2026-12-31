@@ -1,9 +1,14 @@
 # CI chỉ gọi bốn lệnh này. Bên trong dùng ngôn ngữ gì là tùy trang.
-.PHONY: setup check build clean wasm
+.PHONY: setup check build clean wasm data
 WASM_EXEC := $(shell GOROOT=$$(go env GOROOT); if [ -f "$$GOROOT/lib/wasm/wasm_exec.js" ]; then echo "$$GOROOT/lib/wasm/wasm_exec.js"; else echo "$$GOROOT/misc/wasm/wasm_exec.js"; fi)
 
 setup:   ## cài thư viện
-	@echo "Chưa có thư viện nào"
+	if [ -f web/package-lock.json ]; then npm --prefix web ci; else npm --prefix web install; fi
+
+data:
+	mkdir -p web/public
+	go run ./core/cmd/builddata docs/design/route.json web/public/graph.json
+	cp docs/design/dia-hinh.jpg web/public/dia-hinh.jpg
 
 wasm:
 	mkdir -p dist
@@ -11,12 +16,14 @@ wasm:
 	cp "$(WASM_EXEC)" dist/wasm_exec.js
 	cp core/js/core.js dist/core.js
 
-check:   ## lint và test
-	go test ./...
+check: wasm  ## lint và test
+	go vet ./core/...
+	go test -v ./core/...
 	node --test "core/**/*.test.mjs"
 
-build: clean wasm  ## xuất trang tĩnh vào dist/
-	cp -R web/. dist/
+build: clean data  ## xuất trang tĩnh vào dist/
+	npm --prefix web run build
+	$(MAKE) wasm
 
 clean:
-	rm -rf dist
+	rm -rf dist web/public
